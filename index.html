@@ -250,7 +250,50 @@
       max-width:min(720px,92vw);
     }
     .toastDot{width:10px;height:10px;border-radius:99px;background:var(--gold); box-shadow:0 0 0 7px rgba(251,191,36,.18)}
+
+    /* ===== Animación confirmación ===== */
+
+.successOverlay{
+  position:fixed;
+  inset:0;
+  display:none;
+  place-items:center;
+  z-index:120;
+  background: radial-gradient(900px 600px at 50% 40%, rgba(168,85,247,.22), rgba(0,0,0,.72));
+  backdrop-filter: blur(6px);
+  overflow:hidden;
+}
+
+.successOverlay.show{
+  display:grid;
+  animation: overlayIn .25s ease-out both;
+}
+
+@keyframes overlayIn{
+  from{opacity:0}
+  to{opacity:1}
+}
+
+.successCard{
+  width:min(520px, 92vw);
+  border-radius:22px;
+  border:1px solid rgba(255,255,255,.18);
+  background: rgba(11,18,36,.9);
+  padding:20px;
+  text-align:center;
+  animation: popIn .4s ease-out forwards;
+  transform: scale(.9);
+  opacity:0;
+}
+
+@keyframes popIn{
+  to{transform:scale(1);opacity:1;}
+}
+
+
   </style>
+
+  
 </head>
 
 <body>
@@ -419,6 +462,16 @@
   <source src="Post_Malone_Swae_Lee_-_Sunflower_Spider-Man_Into_The_Spider-Verse_(mp3.pm).mp3" type="audio/mpeg" />
   </audio>
   <div class="tapHint" id="tapHint">👆 Toca para activar sonido</div>
+
+    <div id="successOverlay" class="successOverlay" aria-hidden="true">
+    <div class="successCard">
+      <div class="successIcon">🕷️</div>
+      <div class="successTitle">¡Registro confirmado!</div>
+      <div class="successSub">Modo Spider-Verse: ON ✅</div>
+    </div>
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
+  </div>
+
 
   <script>
     // ========= CONFIG (edita aquí) =========
@@ -699,6 +752,49 @@ Asistencia: ${isAttending() ? "✅ Sí" : "❌ No"}
       document.addEventListener("keydown", activate);
     }
 
+      function launchConfetti(){
+  const holder = document.getElementById("confetti");
+  if(!holder) return;
+  holder.innerHTML = "";
+
+  const count = 36;
+  for(let i=0;i<count;i++){
+    const p = document.createElement("i");
+    const left = Math.random() * 100;
+    const delay = Math.random() * 0.25;
+    const dur = 0.9 + Math.random() * 0.7;
+    const size = 8 + Math.random() * 10;
+
+    p.style.left = left + "vw";
+    p.style.animationDelay = delay + "s";
+    p.style.animationDuration = dur + "s";
+    p.style.width = Math.max(6, size * 0.6) + "px";
+    p.style.height = size + "px";
+
+    // alterna “colores” con transparencia (sin tocar tu paleta global)
+    const t = i % 4;
+    if(t === 0) p.style.background = "rgba(225,29,72,.9)";    // rojo
+    if(t === 1) p.style.background = "rgba(29,78,216,.9)";    // azul
+    if(t === 2) p.style.background = "rgba(168,85,247,.9)";   // morado
+    if(t === 3) p.style.background = "rgba(251,191,36,.95)";  // dorado
+
+    holder.appendChild(p);
+  }
+}
+
+    function showSuccessAnimation(){
+      const overlay = document.getElementById("successOverlay");
+      if(!overlay) return;
+
+      launchConfetti();
+      overlay.classList.add("show");
+
+      // se cierra solo
+      setTimeout(()=> overlay.classList.remove("show"), 1800);
+
+      // o cerrar al tocar
+      overlay.onclick = ()=> overlay.classList.remove("show");
+    }
 
     // ========= Init (Render + listeners) =========
     (function init(){
@@ -785,10 +881,15 @@ Asistencia: ${isAttending() ? "✅ Sí" : "❌ No"}
           });
 
           if(res.ok){
-            toast(isAttending() ? "✅ Confirmación enviada" : "❌ Aviso de no asistencia enviado");
-          }else{
-            toast("⚠️ No se pudo enviar. Intenta de nuevo.");
+          toast(isAttending() ? "✅ Confirmación enviada" : "❌ Aviso de no asistencia enviado");
+
+          // SOLO si sí asiste, muestra animación
+          if(isAttending()){
+            showSuccessAnimation();
           }
+        }else{
+          toast("⚠️ No se pudo enviar. Intenta de nuevo.");
+        }
         }catch{
           toast("⚠️ Sin conexión o error enviando el registro.");
         }
