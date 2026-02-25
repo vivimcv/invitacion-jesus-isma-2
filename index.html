@@ -415,6 +415,11 @@
     <div id="toastMsg">Listo</div>
   </div>
 
+  <audio id="bgMusic" preload="auto" loop>
+  <source src="Post_Malone_Swae_Lee_-_Sunflower_Spider-Man_Into_The_Spider-Verse_(mp3.pm).mp3" type="audio/mpeg" />
+  </audio>
+  <div class="tapHint" id="tapHint">👆 Toca para activar sonido</div>
+
   <script>
     // ========= CONFIG (edita aquí) =========
     const CONFIG = {
@@ -660,6 +665,41 @@ Asistencia: ${isAttending() ? "✅ Sí" : "❌ No"}
       $("countNote").textContent = `Faltan ${days} día(s) para la misión 🕸️`;
     }
 
+    function setupEpicFirstTap(){
+      const audio = document.getElementById("bgMusic");
+      if(!audio) return;
+
+      audio.volume = 0.32;
+
+      let activated = false;
+
+      async function activate(){
+        if(activated) return;
+        activated = true;
+
+        try{
+          await audio.play();
+
+          if(navigator.vibrate) navigator.vibrate([30, 40, 30]);
+
+          toast("🎵 Modo Spider-Verse activado");
+
+          const hint = document.getElementById("tapHint");
+          if(hint) hint.style.display = "none";
+
+          document.removeEventListener("pointerdown", activate);
+          document.removeEventListener("keydown", activate);
+        }catch{
+          activated = false;
+          toast("🔇 Toca otra vez para activar el sonido");
+        }
+      }
+
+      document.addEventListener("pointerdown", activate, { passive: true });
+      document.addEventListener("keydown", activate);
+    }
+
+
     // ========= Init (Render + listeners) =========
     (function init(){
       // Render base
@@ -797,6 +837,8 @@ END:VCALENDAR`;
         URL.revokeObjectURL(url);
         toast("Calendario descargado 📅");
       });
+
+      setupEpicFirstTap();
     })();
   </script>
 </body>
